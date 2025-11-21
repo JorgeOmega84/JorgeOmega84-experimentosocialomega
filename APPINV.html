@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Estadística de Experimento Social by Omega</title>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root{--bg:#ffffff;--card:#fbfdff;--accent:#0f766e;--muted:#556272;--dark:#0b1b1a}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+    body{margin:0;background:var(--bg);color:var(--dark);padding:18px}
+    .wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 360px;gap:18px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    h1{font-size:18px;margin:0}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 8px 24px rgba(12,20,22,0.06)}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+    input, select, textarea, button{width:100%;padding:8px;border-radius:8px;border:1px solid #e9f0ef;background:transparent}
+    textarea{min-height:80px}
+    .row{display:flex;gap:8px}
+    .row > *{flex:1}
+    .small{font-size:13px;color:var(--muted)}
+    nav{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+    nav button{padding:8px 10px;border-radius:10px;border:none;background:#f3fbfa;cursor:pointer}
+    nav button.active{background:var(--accent);color:white}
+    .obs-list{max-height:260px;overflow:auto;margin-top:8px}
+    .obs-item{padding:8px;border-radius:8px;border:1px dashed #eef6f6;margin-bottom:8px;background:#ffffff}
+    .muted{color:var(--muted);font-size:13px}
+    .btn{background:var(--accent);color:white;border:none;padding:8px;border-radius:8px;cursor:pointer}
+    .danger{background:#ef4444;color:white}
+    .chart-container{height:240px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:6px;border-bottom:1px solid #f0f6f6}
+    footer{margin-top:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main>
+      <header>
+        <div>
+          <h1>Estadística de Experimento Social <small style="font-weight:600; color:var(--muted)">by Omega</small></h1>
+          <div class="small">Una sola investigación por proyecto — crea categorías, captura, codifica, analiza y exporta.</div>
+        </div>
+        <div class="small">Sin registro • Guarda localmente</div>
+      </header>
+
+      <div class="card">
+        <nav>
+          <button id="tabPlan" class="active">1. Plan</button>
+          <button id="tabCapture">2. Captura</button>
+          <button id="tabCode">3. Codificación</button>
+          <button id="tabAnalysis">4. Análisis</button>
+          <button id="tabReport">5. Reporte</button>
+        </nav>
+
+        <!-- PLAN -->
+        <section id="planSection">
+          <label>Título del experimento</label>
+          <input id="title" placeholder="Ej: Recomendación vs Publicidad" />
+          <label>Problema / Pregunta</label>
+          <textarea id="problem" placeholder="Escribe la pregunta..."></textarea>
+          <label>Objetivos (SMART, uno por línea)</label>
+          <textarea id="objectives" placeholder="1) ..."></textarea>
+          <label>Hipótesis</label>
+          <input id="hypothesis" placeholder="Si X entonces Y..." />
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="savePlanBtn">Guardar plan (local)</button>
+            <button id="loadExampleBtn">Cargar ejemplo</button>
+          </div>
+          <div id="planSaved" class="muted" style="margin-top:8px"></div>
+        </section>
+
+        <!-- CAPTURE -->
+        <section id="captureSection" style="display:none">
+          <div class="row">
+            <div style="flex:1">
+              <label>Nombre del observador / equipo</label>
+              <input id="teamName" placeholder="Nombre del observador o equipo" />
+            </div>
+            <div style="width:140px">
+              <label>Grupo</label>
+              <select id="groupSelect">
+                <option value="experimental">Experimental</option>
+                <option value="control">Control</option>
+                <option value="otro">Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Locación</label>
+          <input id="location" placeholder="Ej: Cafetería campus A" />
+          <label>Fecha / Hora</label>
+          <input id="datetime" placeholder="2025-12-02 10:30" />
+          <label>Descripción breve (guion)</label>
+          <textarea id="sessionDesc" placeholder="Qué harán, duración aproximada..."></textarea>
+
+          <label>Observación / Frase literal</label>
+          <textarea id="obsText" placeholder="Transcribe conducta, frases o reacciones..."></textarea>
+
+          <div style="margin-top:8px" class="row">
+            <button class="btn" id="addObsBtn">Añadir observación</button>
+            <button id="clearObsBtn">Limpiar</button>
+          </div>
+
+          <div class="obs-list" id="obsList"></div>
+        </section>
+
+        <!-- CODIFICATION -->
+        <section id="codeSection" style="display:none">
+          <div class="row">
+            <div style="flex:1">
+              <label>Crear categoría (código)</label>
+              <input id="codeName" placeholder="Ej: Confianza en desconocidos" />
+              <label>Descripción / criterios</label>
+              <input id="codeDesc" placeholder="Criterios de inclusión/exclusión" />
+              <div style="margin-top:8px" class="row">
+                <button class="btn" id="addCodeBtn">Añadir categoría</button>
+                <button id="exportCodebookBtn">Exportar categorías</button>
+              </div>
+            </div>
+            <div style="width:260px">
+              <label>Codificador (texto libre)</label>
+              <input id="coderName" placeholder="Ej: Codificador A" />
+              <label>Selecciona observación</label>
+              <select id="obsSelect"></select>
+              <label>Selecciona categoría</label>
+              <select id="codeSelect"></select>
+              <div style="margin-top:8px" class="row">
+                <button class="btn" id="assignBtn">Asignar</button>
+                <button id="unassignBtn">Quitar</button>
+              </div>
+            </div>
+          </div>
+
+          <h4 style="margin-top:10px">Asignaciones</h4>
+          <div id="assignList"></div>
+        </section>
+
+        <!-- ANALYSIS -->
+        <section id="analysisSection" style="display:none">
+          <div class="row">
+            <button class="btn" id="freqBtn">Ver frecuencias</button>
+            <button id="compareBtn">Comparar grupos</button>
+            <button id="agreementBtn">Concordancia (2 cod.)</button>
+            <button id="refreshCharts">Actualizar gráficas</button>
+          </div>
+
+          <div style="margin-top:10px" class="card">
+            <div class="chart-container">
+              <canvas id="barChart"></canvas>
+            </div>
+            <div id="analysisOutput" style="margin-top:10px"></div>
+          </div>
+        </section>
+
+        <!-- REPORT -->
+        <section id="reportSection" style="display:none">
+          <div class="row">
+            <button class="btn" id="exportCsvBtn">Exportar CSV</button>
+            <button id="exportJsonBtn">Exportar JSON</button>
+            <button id="exportPdfBtn">Exportar PDF</button>
+          </div>
+          <div id="reportArea" style="margin-top:10px"></div>
+        </section>
+
+      </div>
+
+      <footer class="muted">Nombre: Estadística de Experimento Social by Omega — Guarda localmente y descarga tus entregables antes de limpiar el navegador.</footer>
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside>
+      <div class="card">
+        <h3>Instrucciones rápidas</h3>
+        <ol>
+          <li>Llena el Plan y pulsa “Guardar plan (local)”.</li>
+          <li>En Captura añade observaciones durante la grabación (se guardan localmente).</li>
+          <li>En Codificación crea categorías y asigna por codificador.</li>
+          <li>En Análisis revisa frecuencias, compara grupos y calcula concordancia.</li>
+          <li>Genera PDF/CSV para entregar.</li>
+        </ol>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <h4>Checklist</h4>
+        <ul>
+          <li>Plan de investigación</li>
+          <li>Bitácora con observaciones</li>
+          <li>Codebook (categorías)</li>
+          <li>Asignaciones</li>
+          <li>Informe (PDF)</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+<script>
+/* ----------------------------
+   APP: Single-experiment, localStorage
+   ---------------------------- */
+const STORAGE_KEY = 'omega_experiment_v1';
+let state = { plan: {}, observations: [], codes: [], assignments: [] };
+
+// --- load/save local ---
+function loadState(){
+  try{ const raw = localStorage.getItem(STORAGE_KEY); if(raw) state = JSON.parse(raw); }catch(e){ console.error(e); }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+loadState();
+
+// --- UI helpers ---
+const $ = id => document.getElementById(id);
+const tabs = { plan: $('tabPlan'), capture: $('tabCapture'), code: $('tabCode'), analysis: $('tabAnalysis'), report: $('tabReport') };
+function showOnly(section){ ['planSection','captureSection','codeSection','analysisSection','reportSection'].forEach(s=> $(s).style.display = (s===section)?'block':'none'); Object.values(tabs).forEach(b=>b.classList.remove('active')); if(section==='planSection') tabs.plan.classList.add('active'); if(section==='captureSection') tabs.capture.classList.add('active'); if(section==='codeSection') tabs.code.classList.add('active'); if(section==='analysisSection') tabs.analysis.classList.add('active'); if(section==='reportSection') tabs.report.classList.add('active'); }
+tabs.plan.onclick = ()=> showOnly('planSection'); tabs.capture.onclick = ()=> showOnly('captureSection'); tabs.code.onclick = ()=> showOnly('codeSection'); tabs.analysis.onclick = ()=> showOnly('analysisSection'); tabs.report.onclick = ()=> showOnly('reportSection');
+
+// --- Plan ---
+function savePlan(){ state.plan = { title: $('title').value||'Estudio', problem: $('problem').value, objectives: $('objectives').value, hypothesis: $('hypothesis').value, updatedAt: new Date().toISOString() }; saveState(); $('planSaved').innerText='Plan guardado localmente.'; }
+$('savePlanBtn').onclick = savePlan; $('loadExampleBtn').onclick = ()=>{ $('title').value='Recomendación social vs publicidad'; $('problem').value='¿Confían más los jóvenes en recomendaciones de desconocidos que en anuncios?'; $('objectives').value='1) Medir intención de compra;
+2) Comparar reacciones emocionales'; $('hypothesis').value='Si un producto es recomendado por desconocidos, aumentará la intención de compra entre 18–25 años.'; };
+
+// --- Observations ---
+function renderObsList(){ const list = $('obsList'); list.innerHTML=''; const sel = $('obsSelect'); sel.innerHTML=''; if(state.observations.length===0){ list.innerHTML='<div class="muted">No hay observaciones.</div>'; return; } state.observations.slice().reverse().forEach(o=>{ const d = document.createElement('div'); d.className='obs-item'; d.innerHTML = `<strong>${o.id}</strong> <div class="muted">${o.team} • ${o.group} • ${o.location} • ${o.datetime}</div><div style="margin-top:6px">${escapeHtml(o.text)}</div><div style="margin-top:8px" class="row"><button onclick="editObs('${o.id}')" class="btn">Editar</button><button onclick="deleteObs('${o.id}')" class="danger">Eliminar</button></div>`; list.appendChild(d); const opt = document.createElement('option'); opt.value=o.id; opt.text=o.id + ' — ' + (o.location||''); sel.appendChild(opt); }); }
+$('addObsBtn').onclick = ()=>{ const o = { id: 'OBS_'+Date.now(), team: $('teamName').value||'Anon', group: $('groupSelect').value||'experimental', location: $('location').value, datetime: $('datetime').value, sessionDesc: $('sessionDesc').value, text: $('obsText').value }; state.observations.push(o); saveState(); $('obsText').value=''; $('sessionDesc').value=''; $('location').value=''; $('datetime').value=''; renderObsList(); renderCodeSelects(); };
+$('clearObsBtn').onclick = ()=>{ $('obsText').value=''; $('sessionDesc').value=''; $('location').value=''; $('datetime').value=''; }
+window.editObs = (id)=>{ const o = state.observations.find(x=>x.id===id); if(!o) return alert('No encontrado'); const txt = prompt('Editar observación', o.text); if(txt!==null){ o.text = txt; saveState(); renderObsList(); renderAssignments(); } }
+window.deleteObs = (id)=>{ if(!confirm('Eliminar observación?')) return; state.observations = state.observations.filter(x=>x.id!==id); // remove related assignments
+state.assignments = state.assignments.filter(a=> a.obsId !== id); saveState(); renderObsList(); renderAssignments(); };
+
+// --- Codes ---
+$('addCodeBtn').onclick = ()=>{ const name = $('codeName').value.trim(); const desc = $('codeDesc').value.trim(); if(!name) return alert('Nombre de categoría requerido'); const id = 'C_'+(state.codes.length+1); state.codes.push({id,name,desc}); saveState(); $('codeName').value=''; $('codeDesc').value=''; renderCodebook(); renderCodeSelects(); };
+function renderCodebook(){ const el = $('assignList'); // also show codebook at top
+  const codebook = document.createElement('div'); codebook.innerHTML = '<h4>Categorías</h4>'; if(state.codes.length===0) codebook.innerHTML += '<div class="muted">No hay categorías</div>'; else{ const tbl = document.createElement('table'); tbl.innerHTML = '<thead><tr><th>ID</th><th>Nombre</th><th>Desc</th></tr></thead>'; const tb=document.createElement('tbody'); state.codes.forEach(c=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${c.id}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.desc||'')}</td>`; tb.appendChild(tr); }); tbl.appendChild(tb); codebook.appendChild(tbl); } el.innerHTML=''; el.appendChild(codebook); renderAssignments(); }
+function renderCodeSelects(){ const sel = $('codeSelect'); sel.innerHTML=''; state.codes.forEach(c=>{ const opt = document.createElement('option'); opt.value=c.id; opt.text=c.name; sel.appendChild(opt); }); }
+$('exportCodebookBtn').onclick = ()=>{ if(state.codes.length===0) return alert('No hay categorías'); downloadJSON(state.codes,'codebook.json'); };
+
+// --- Assignments ---
+$('assignBtn').onclick = ()=>{ const obsId = $('obsSelect').value; const codeId = $('codeSelect').value; const coder = $('coderName').value.trim() || 'Anon'; if(!obsId||!codeId) return alert('Selecciona observación y categoría'); // prevent duplicate
+  if(state.assignments.find(a=>a.obsId===obsId && a.codeId===codeId && a.coder===coder)) return alert('Ya existe asignación'); state.assignments.push({id:'A_'+Date.now(), obsId, codeId, coder}); saveState(); renderAssignments(); };
+$('unassignBtn').onclick = ()=>{ const obsId = $('obsSelect').value; const codeId = $('codeSelect').value; const coder = $('coderName').value.trim()||'Anon'; state.assignments = state.assignments.filter(a=> !(a.obsId===obsId && a.codeId===codeId && a.coder===coder)); saveState(); renderAssignments(); };
+function renderAssignments(){ const el = document.getElementById('assignList'); // after codebook
+  const assigns = state.assignments.slice().reverse(); const wrapper = document.createElement('div'); wrapper.innerHTML = '<h4>Asignaciones</h4>'; if(assigns.length===0) wrapper.innerHTML += '<div class="muted">No hay asignaciones</div>'; else{ const tbl = document.createElement('table'); tbl.innerHTML = '<thead><tr><th>Obs</th><th>Categoría</th><th>Codificador</th><th></th></tr></thead>'; const tb=document.createElement('tbody'); assigns.forEach(a=>{ const code = state.codes.find(c=>c.id===a.codeId); const tr = document.createElement('tr'); tr.innerHTML = `<td>${a.obsId}</td><td>${escapeHtml(code?code.name:a.codeId)}</td><td>${escapeHtml(a.coder)}</td><td><button onclick="removeAssign('${a.id}')">X</button></td>`; tb.appendChild(tr); }); tbl.appendChild(tb); wrapper.appendChild(tbl); } el.appendChild(wrapper); }
+window.removeAssign = (id)=>{ if(!confirm('Quitar asignación?')) return; state.assignments = state.assignments.filter(a=>a.id!==id); saveState(); renderAssignments(); };
+
+// --- Analysis & Charts ---
+let chart=null;
+function calcFrequencies(){ const freq = {}; state.assignments.forEach(a=> freq[a.codeId] = (freq[a.codeId]||0)+1 ); const labels = state.codes.map(c=>c.name); const values = state.codes.map(c=> freq[c.id]||0 ); renderBarChart(labels, values); document.getElementById('analysisOutput').innerText = 'Frecuencias calculadas.'; }
+$('freqBtn').onclick = calcFrequencies;
+function compareGroups(){ const table = {}; state.assignments.forEach(a=>{ const obs = state.observations.find(o=>o.id===a.obsId); const g = obs ? obs.group : 'unspecified'; table[g] = table[g]||{}; table[g][a.codeId] = (table[g][a.codeId]||0) + 1; }); const out = document.createElement('div'); out.innerHTML = '<h4>Comparativa</h4>'; const groups = Object.keys(table); if(groups.length===0){ out.innerHTML += '<div class="muted">No hay datos</div>'; document.getElementById('analysisOutput').innerHTML=''; document.getElementById('analysisOutput').appendChild(out); return; } const tbl = document.createElement('table'); let thead = '<thead><tr><th>Categoría</th>'; groups.forEach(g=> thead += `<th>${g}</th>`); thead += '</tr></thead>'; tbl.innerHTML = thead; const tb=document.createElement('tbody'); state.codes.forEach(c=>{ const tr = document.createElement('tr'); tr.innerHTML = `<td>${escapeHtml(c.name)}</td>` + groups.map(g=>`<td>${ (table[g] && table[g][c.id]) ? table[g][c.id] : 0 }</td>`).join(''); tb.appendChild(tr); }); tbl.appendChild(tb); out.appendChild(tbl); document.getElementById('analysisOutput').innerHTML=''; document.getElementById('analysisOutput').appendChild(out); }
+$('compareBtn').onclick = compareGroups;
+function computeAgreement(){ const coders = Array.from(new Set(state.assignments.map(a=>a.coder))); if(coders.length<2) return alert('Se necesitan al menos 2 codificadores'); const coderA = coders[0], coderB = coders[1]; const mapA = {}, mapB = {}; state.assignments.forEach(a=>{ if(a.coder===coderA && !mapA[a.obsId]) mapA[a.obsId]=a.codeId; if(a.coder===coderB && !mapB[a.obsId]) mapB[a.obsId]=a.codeId; }); const common = Object.keys(mapA).filter(id=> mapB[id]); if(common.length===0) return alert('No hay observaciones codificadas por ambos'); const labels = Array.from(new Set(common.flatMap(id=>[mapA[id],mapB[id]]))); const idx = {}; labels.forEach((l,i)=>idx[l]=i); const matrix = Array(labels.length).fill(0).map(()=>Array(labels.length).fill(0)); common.forEach(id=>{ const a = mapA[id], b=mapB[id]; matrix[idx[a]][idx[b]] += 1; }); const total = matrix.flat().reduce((s,v)=>s+v,0); const diag = labels.reduce((s,l,i)=> s + matrix[i][i],0); const percent = (diag/total*100).toFixed(1); const row = matrix.map(r=>r.reduce((s,x)=>s+x,0)); const col = labels.map((_,j)=> matrix.reduce((s,r)=>s + r[j],0)); const pe = row.reduce((s,r,i)=> s + (r/total)*(col[i]/total),0); const p0 = diag/total; const kappa = ((p0 - pe)/(1-pe)); const out = document.createElement('div'); out.innerHTML = `<div>Codificadores: <b>${coderA}</b> vs <b>${coderB}</b></div><div>Acordo porcentual: <b>${percent}%</b></div><div>Kappa: <b>${isFinite(kappa)?kappa.toFixed(3):'NA'}</b></div>`; document.getElementById('analysisOutput').innerHTML=''; document.getElementById('analysisOutput').appendChild(out); }
+$('agreementBtn').onclick = computeAgreement;
+function renderBarChart(labels, values){ const ctx = $('barChart').getContext('2d'); if(chart) chart.destroy(); chart = new Chart(ctx, { type:'bar', data:{ labels, datasets:[{ label:'Frecuencia', data:values }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} } }); }
+$('refreshCharts').onclick = ()=> calcFrequencies();
+
+// --- Export ---
+function downloadJSON(obj, filename='data.json'){ const blob = new Blob([JSON.stringify(obj,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url); }
+$('exportJsonBtn').onclick = ()=>{ downloadJSON(state,'export_data.json'); };
+$('exportCsvBtn').onclick = ()=>{ const rows=[]; rows.push(['obsId','team','group','location','datetime','text']); state.observations.forEach(o=> rows.push([o.id,o.team,o.group,o.location,o.datetime,(o.text||'').replace(/
+/g,' ')])); rows.push([]); rows.push(['assignId','obsId','codeId','coder']); state.assignments.forEach(a=> rows.push([a.id,a.obsId,a.codeId,a.coder])); const csv = rows.map(r=> r.map(c=> '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('
+'); const blob = new Blob([csv], {type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='export.csv'; a.click(); URL.revokeObjectURL(url); };
+$('exportPdfBtn').onclick = async ()=>{ const html = buildReportHTML(); const w = window.open('','_blank'); w.document.write(html); w.document.close(); setTimeout(async ()=>{ const canvas = await html2canvas(w.document.body, {scale:1.5}); const img = canvas.toDataURL('image/png'); const pdf = new jspdf.jsPDF('p','mm','a4'); const props = pdf.getImageProperties(img); const pdfW = pdf.internal.pageSize.getWidth(); const pdfH = (props.height * pdfW) / props.width; pdf.addImage(img,'PNG',0,0,pdfW,pdfH); pdf.save((state.plan.title||'reporte') + '.pdf'); },800); };
+function buildReportHTML(){ const obsRows = state.observations.map(o=> `<tr><td>${o.id}</td><td>${escapeHtml(o.team)}</td><td>${escapeHtml(o.group)}</td><td>${escapeHtml(o.text)}</td></tr>`).join(''); const codeRows = state.codes.map(c=> `<tr><td>${c.id}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.desc||'')}</td></tr>`).join(''); const assignRows = state.assignments.map(a=> `<tr><td>${a.obsId}</td><td>${a.codeId}</td><td>${escapeHtml(a.coder)}</td></tr>`).join(''); return `<!doctype html><html><head><meta charset="utf-8"><title>Reporte</title><style>body{font-family:Arial;padding:18px;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:6px}</style></head><body><h1>${escapeHtml(state.plan.title||'Experimento')}</h1><h3>Problema</h3><p>${escapeHtml(state.plan.problem||'')}</p><h3>Hipótesis</h3><p>${escapeHtml(state.plan.hypothesis||'')}</p><h3>Objetivos</h3><pre>${escapeHtml(state.plan.objectives||'')}</pre><h3>Observaciones</h3><table><thead><tr><th>ID</th><th>Equipo</th><th>Grupo</th><th>Texto</th></tr></thead><tbody>${obsRows}</tbody></table><h3>Categorías</h3><table><thead><tr><th>ID</th><th>Nombre</th><th>Desc</th></tr></thead><tbody>${codeRows}</tbody></table><h3>Asignaciones</h3><table><thead><tr><th>Obs</th><th>Código</th><th>Codificador</th></tr></thead><tbody>${assignRows}</tbody></table></body></html>`; }
+
+// --- init render ---
+function renderAll(){ renderObsList(); renderCodebook(); renderCodeSelects(); renderAssignments(); }
+renderAll();
+
+// --- utilities ---
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>\"]/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
+
+</script>
+</body>
+</html>
